@@ -1,0 +1,7 @@
+# Hip-flip detector rules v1. Frozen 2026-12-15 after tuning on the 100 tune plays only.
+# Do not edit: any change is v2 and needs a new holdout.
+version: 1
+backpedal: {min_o_dir_gap_deg: 150, min_speed_yds: 0.0, max_speed_yds: 4.5, min_downfield_yds: 0.1, min_frames: 2, max_dir_off_downfield_deg: 180}
+run: {max_o_dir_gap_deg: 80, min_speed_yds: 0.0, min_downfield_yds: 2.5, min_frames: 5, max_dir_off_downfield_deg: 180}
+turn: {max_turn_time_s: 2.2, min_turn_angle_deg: 40}
+window: {min_after_snap_frames: 0, max_after_snap_frames: 35}
