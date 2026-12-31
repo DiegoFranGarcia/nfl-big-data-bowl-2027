@@ -21,7 +21,8 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from fit_h2 import fit, prepare  # noqa: E402
+import statsmodels.formula.api as smf  # noqa: E402
+from fit_h2 import FIXED, prepare  # noqa: E402
 from build_h2_sample import tracked_wrs  # noqa: E402
 from hipflip.io import load_table  # noqa: E402
 
@@ -145,7 +146,9 @@ def fig_one_flip(d: pd.DataFrame) -> None:
 # ---------------------------------------------------------------- figs 2-3
 def binned_effect(d, x, bins, xlabel, unit, unit_label, title, out):
     """Bin means of separation gained (± 95% CI) with the model's slope through them."""
-    r = fit(d, x)
+    d = d.dropna(subset=["sep_gain", x])
+    r = smf.ols(f"sep_gain ~ {x} + {FIXED}", d).fit(
+        cov_type="cluster", cov_kwds={"groups": d.nfl_id})
     b, se = r.params[x], r.bse[x]
     g = (d.assign(bin=pd.cut(d[x], bins)).groupby("bin", observed=True)
          .agg(t=(x, "mean"), m=("sep_gain", "mean"), s=("sep_gain", "sem"), n=("sep_gain", "size")))
@@ -167,6 +170,7 @@ def binned_effect(d, x, bins, xlabel, unit, unit_label, title, out):
     headline(fig, title, f"{len(d)} regular-season flips by rookie DBs covering a tracked WR "
              "within 5 yd.\nDots: average ± 95% CI. Line: model, after route, coverage, depth, "
              "cushion and WR speed.", top=0.86)
+    print(f"{out}: {unit * b:+.2f} (95% CI {unit * (b - 1.96 * se):+.2f} to {unit * (b + 1.96 * se):+.2f})")
     fig.savefig(FIG / out)
     plt.close(fig)
 
@@ -245,10 +249,10 @@ def main():
     fig_one_flip(d)
     binned_effect(d, "turn_time_s", [-np.inf, 0.45, 0.75, 1.05, 1.35, 1.75, np.inf],
                   "Hip flip turn time (s)", 0.1, "+0.1 s of turn time",
-                  "Slower hip flips give receivers more room", "fig2_turn_time.png")
+                  "Slower hip flips go with more receiver separation", "fig2_turn_time.png")
     binned_effect(d, "vx_lost", [-np.inf, 0.5, 1.0, 1.5, 2.0, np.inf],
                   "Downfield speed lost during the turn (yd/s)", 1.0, "+1 yd/s of speed lost",
-                  "Losing speed in the turn also gives receivers room", "fig3_speed_lost.png")
+                  "Losing speed in the turn also goes with more separation", "fig3_speed_lost.png")
     score = pd.read_parquet(PROC / "flip_score.parquet")
     fig_combine(score)
     fig_players(score)
